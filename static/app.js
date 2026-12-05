@@ -3,7 +3,7 @@
 // --------------------------------------------------------------------------
 
 // Active default public backend tunnel for GitHub Pages & Remote devices
-const DEFAULT_GITHUB_BACKEND = 'https://normally-arbitration-exotic-question.trycloudflare.com';
+const DEFAULT_GITHUB_BACKEND = 'https://theories-targets-nsw-commit.trycloudflare.com';
 
 
 // Auto-sync active backend from repository backend.json (with cache buster & raw GitHub fallback)
