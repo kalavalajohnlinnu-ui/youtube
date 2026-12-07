@@ -3,7 +3,7 @@
 // --------------------------------------------------------------------------
 
 // Active default public backend tunnel for GitHub Pages & Remote devices
-const DEFAULT_GITHUB_BACKEND = 'https://patio-interested-earlier-speaking.trycloudflare.com';
+const DEFAULT_GITHUB_BACKEND = 'https://harley-adam-buddy-arthritis.trycloudflare.com';
 
 
 // Auto-sync active backend from repository backend.json (with cache buster & local host auto-detection)
