@@ -3,7 +3,7 @@
 // --------------------------------------------------------------------------
 
 // Active default public backend tunnel for GitHub Pages & Remote devices
-const DEFAULT_GITHUB_BACKEND = 'https://aurora-mat-robert-arts.trycloudflare.com';
+const DEFAULT_GITHUB_BACKEND = 'https://columns-sure-gps-computation.trycloudflare.com';
 
 
 // Auto-sync active backend from repository backend.json (with cache buster & local host auto-detection)
