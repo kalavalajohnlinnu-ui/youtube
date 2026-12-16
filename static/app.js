@@ -3,7 +3,7 @@
 // --------------------------------------------------------------------------
 
 // Active default public backend tunnel for GitHub Pages & Remote devices
-const DEFAULT_GITHUB_BACKEND = 'https://likes-terrorist-blackberry-remain.trycloudflare.com';
+const DEFAULT_GITHUB_BACKEND = 'https://amanda-extras-prescribed-conducted.trycloudflare.com';
 
 
 // Auto-sync active backend from repository backend.json (with cache buster & raw GitHub fallback)
