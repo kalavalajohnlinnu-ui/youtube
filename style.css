@@ -1018,3 +1018,184 @@ body {
     .mode-tabs-bar { grid-template-columns: repeat(2, 1fr); }
     .view-mode-selector { display: none; }
 }
+
+/* --- Live Parallel Downloads Queue & Non-Blocking Toasts --- */
+.queue-section {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.queue-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366F1, #8B5CF6);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-left: 0.45rem;
+}
+
+.queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.queue-card {
+    background: rgba(17, 24, 39, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 0.9rem 1.05rem;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.queue-card.completed {
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+.queue-card.error {
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.queue-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.queue-card-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #F9FAFB;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.queue-card-meta {
+    font-size: 0.76rem;
+    color: #9CA3AF;
+    margin-top: 2px;
+}
+
+.queue-badge {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.2);
+    color: #A5B4FC;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.queue-card.completed .queue-badge {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6EE7B7;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.queue-card.error .queue-badge {
+    background: rgba(239, 68, 68, 0.18);
+    color: #FCA5A5;
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.queue-progress-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 0.45rem;
+}
+
+.queue-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6366F1, #38BDF8, #10B981);
+    transition: width 0.35s ease;
+}
+
+.queue-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.queue-status-text {
+    font-size: 0.78rem;
+    color: #D1D5DB;
+}
+
+.queue-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.queue-remove-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #9CA3AF;
+    border-radius: 8px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.queue-remove-btn:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.toast-container {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    pointer-events: none;
+}
+
+.toast-msg {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: rgba(17, 24, 39, 0.94);
+    color: #F3F4F6;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    border-radius: 12px;
+    padding: 0.7rem 1rem;
+    font-size: 0.84rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(12px);
+    animation: toastIn 0.25s ease;
+}
+
+.toast-msg.success {
+    border-color: rgba(16, 185, 129, 0.55);
+}
+
+.toast-msg.error {
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}

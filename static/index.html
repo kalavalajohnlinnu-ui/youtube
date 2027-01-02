@@ -784,6 +784,22 @@
 
             </div>
 
+            <!-- Live Parallel Downloads Queue -->
+
+            <section id="downloadQueueSection" class="queue-section hidden">
+
+                <div class="section-header">
+
+                    <h3><i class="fa-solid fa-layer-group"></i> Active Downloads Queue <span id="queueCountBadge" class="queue-count-badge">0</span></h3>
+
+                    <button id="clearCompletedQueueBtn" class="text-btn"><i class="fa-solid fa-broom"></i> Clear Completed</button>
+
+                </div>
+
+                <div id="downloadQueueList" class="queue-list"></div>
+
+            </section>
+
             <!-- Download History Section -->
 
             <section class="history-section">
@@ -807,6 +823,8 @@
         </div>
 
     </div>
+
+    <div id="toastContainer" class="toast-container"></div>
 
     <!-- YouTube IFrame API -->
 

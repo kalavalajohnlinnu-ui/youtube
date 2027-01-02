@@ -424,7 +424,8 @@ def run_trim_download(
         base_ytdlp = [
             sys.executable, "-m", "yt_dlp",
             "-4", "--no-playlist", "--no-warnings",
-            "--retries", "10", "--fragment-retries", "10", "--retry-sleep", "2",
+            "--retries", "4", "--fragment-retries", "5", "--retry-sleep", "1",
+            "--concurrent-fragments", "8",
         ]
         if FFMPEG_DIR:
             base_ytdlp += ["--ffmpeg-location", FFMPEG_DIR]
@@ -475,7 +476,7 @@ def run_trim_download(
         base_audio_s1 = [
             sys.executable, "-m", "yt_dlp",
             "-4", "--no-playlist", "--no-warnings",
-            "--retries", "10", "--fragment-retries", "10", "--retry-sleep", "2",
+            "--retries", "4", "--fragment-retries", "5", "--retry-sleep", "1",
         ]
         if FFMPEG_DIR:
             base_audio_s1 += ["--ffmpeg-location", FFMPEG_DIR]
@@ -492,7 +493,8 @@ def run_trim_download(
             "--audio-format", target_audio_ext,
             "--audio-quality", "0",
             "--download-sections", f"*{start_fmt}-{end_fmt}",
-            "--concurrent-fragments", "4",
+            "--downloader-args", "ffmpeg_i:-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 2",
+            "--concurrent-fragments", "8",
             "--no-part",
             url,
         ]
@@ -556,7 +558,7 @@ def run_trim_download(
     base_stage1 = [
         sys.executable, "-m", "yt_dlp",
         "-4", "--no-playlist", "--no-warnings",
-        "--retries", "10", "--fragment-retries", "10", "--retry-sleep", "2",
+        "--retries", "4", "--fragment-retries", "5", "--retry-sleep", "1",
     ]
     if FFMPEG_DIR:
         base_stage1 += ["--ffmpeg-location", FFMPEG_DIR]
@@ -572,7 +574,8 @@ def run_trim_download(
         "--postprocessor-args", "Merger:-c:a aac -b:a 192k",
         "--newline",
         "--download-sections", f"*{start_fmt}-{end_fmt}",
-        "--concurrent-fragments", "4",
+        "--downloader-args", "ffmpeg_i:-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 2",
+        "--concurrent-fragments", "8",
         "--no-part",
         url,
     ]

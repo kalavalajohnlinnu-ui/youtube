@@ -717,7 +717,156 @@ previewSegmentBtn.addEventListener('click', () => {
     }
 });
 
-// --- Automatic Download Execution & Task Polling ---
+// --- Non-Blocking Parallel Download Queue & Instant Auto-Download ---
+const downloadQueueSection = document.getElementById('downloadQueueSection');
+const downloadQueueList = document.getElementById('downloadQueueList');
+const queueCountBadge = document.getElementById('queueCountBadge');
+const clearCompletedQueueBtn = document.getElementById('clearCompletedQueueBtn');
+const toastContainer = document.getElementById('toastContainer');
+
+const activeJobs = new Map(); // taskId -> job metadata
+let queuePollTimer = null;
+
+function showToast(msg, type = 'info') {
+    if (!toastContainer) return;
+    const el = document.createElement('div');
+    el.className = `toast-msg ${type}`;
+    const icon = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-triangle-exclamation' : 'fa-bolt');
+    el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+    toastContainer.appendChild(el);
+    setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+    }, 4200);
+}
+
+function triggerAutoDownload(downloadUrl, filename) {
+    if (!downloadUrl) return;
+    // Hidden iframe triggers cross-origin Content-Disposition: attachment without navigating or popup-blocking
+    const frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    frame.src = downloadUrl;
+    document.body.appendChild(frame);
+    setTimeout(() => {
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+    }, 60000);
+}
+
+function renderQueue() {
+    if (!downloadQueueSection || !downloadQueueList) return;
+    const jobs = Array.from(activeJobs.values()).reverse();
+    if (jobs.length === 0) {
+        downloadQueueSection.classList.add('hidden');
+        if (queueCountBadge) queueCountBadge.textContent = '0';
+        return;
+    }
+    downloadQueueSection.classList.remove('hidden');
+    if (queueCountBadge) {
+        const running = jobs.filter(j => j.status === 'pending' || j.status === 'processing').length;
+        queueCountBadge.textContent = running > 0 ? `${running} active` : `${jobs.length}`;
+    }
+
+    downloadQueueList.innerHTML = jobs.map(job => {
+        const isDone = job.status === 'completed';
+        const isErr = job.status === 'error';
+        const badgeText = isDone ? 'Auto-Saved' : (isErr ? 'Error' : `${job.progress}%`);
+        const isAudio = job.filename && /\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(job.filename);
+        const dlUrl = job.downloadUrl ? getApiUrl(job.downloadUrl) : '';
+        const streamUrl = isAudio && job.filename ? getApiUrl(`/api/stream/${job.filename}`) : '';
+        const etaStr = !isDone && !isErr && job.eta_seconds > 0 ? ` • ~${job.eta_seconds}s left` : '';
+
+        return `
+        <div class="queue-card ${isDone ? 'completed' : (isErr ? 'error' : '')}">
+            <div class="queue-card-top">
+                <div style="min-width:0; flex:1;">
+                    <div class="queue-card-title">${job.title}</div>
+                    <div class="queue-card-meta">${job.modeLabel} • ${job.format.toUpperCase()} • ${job.rangeLabel}${job.sizeMb ? ` • ${job.sizeMb} MB` : ''}</div>
+                </div>
+                <span class="queue-badge">${badgeText}</span>
+            </div>
+            <div class="queue-progress-track">
+                <div class="queue-progress-fill" style="width:${isDone ? 100 : job.progress}%;"></div>
+            </div>
+            ${isDone && isAudio && streamUrl ? `<audio controls src="${streamUrl}" style="width:100%; height:32px; margin: 0.4rem 0 0.5rem 0; border-radius: 6px;"></audio>` : ''}
+            <div class="queue-card-bottom">
+                <span class="queue-status-text">${job.message}${etaStr}</span>
+                <div class="queue-actions">
+                    ${isDone && dlUrl ? `<a href="${dlUrl}" class="small-dl-btn" download><i class="fa-solid fa-download"></i> Save Again</a>` : ''}
+                    ${(isDone || isErr) ? `<button class="queue-remove-btn" onclick="removeQueueJob('${job.taskId}')"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+window.removeQueueJob = function(taskId) {
+    activeJobs.delete(taskId);
+    renderQueue();
+};
+
+if (clearCompletedQueueBtn) {
+    clearCompletedQueueBtn.addEventListener('click', () => {
+        for (const [id, job] of activeJobs.entries()) {
+            if (job.status === 'completed' || job.status === 'error') activeJobs.delete(id);
+        }
+        renderQueue();
+    });
+}
+
+function ensureQueuePoller() {
+    if (queuePollTimer) return;
+    queuePollTimer = setInterval(pollAllJobs, 1200);
+}
+
+async function pollAllJobs() {
+    const running = Array.from(activeJobs.values()).filter(j => j.status === 'pending' || j.status === 'processing');
+    if (running.length === 0) {
+        clearInterval(queuePollTimer);
+        queuePollTimer = null;
+        return;
+    }
+
+    await Promise.all(running.map(async (job) => {
+        try {
+            const response = await fetch(getApiUrl(`/api/status/${job.taskId}`), {
+                headers: { 'Bypass-Tunnel-Reminder': 'true' }
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+
+            job.progress = data.progress ?? job.progress;
+            job.message = data.message || job.message;
+            job.eta_seconds = data.eta_seconds || 0;
+            job.status = data.status;
+
+            if (data.status === 'completed') {
+                job.progress = 100;
+                job.filename = data.filename;
+                job.downloadUrl = data.download_url;
+                job.sizeMb = data.file_size_mb;
+                job.message = 'Downloaded automatically to your device!';
+
+                if (!job.autoDownloaded && data.download_url) {
+                    job.autoDownloaded = true;
+                    triggerAutoDownload(getApiUrl(data.download_url), data.filename);
+                    showToast(`Downloaded: ${data.filename} (${data.file_size_mb} MB)`, 'success');
+                    sendDesktopNotification('ClipTube PRO - Download Ready!', `${data.filename} (${data.file_size_mb} MB) is downloading.`);
+                }
+                fetchHistory();
+            } else if (data.status === 'error') {
+                job.message = data.message || 'Processing failed.';
+                showToast(`Error: ${job.title}`, 'error');
+            }
+        } catch (_) {
+            // Keep retrying gently in background
+        }
+    }));
+
+    renderQueue();
+}
+
 async function startProcessing() {
     const url = ytUrlInput.value.trim();
     if (!url) {
@@ -725,7 +874,6 @@ async function startProcessing() {
         return;
     }
 
-    const videoId = extractYouTubeId(url);
     const format = formatSelect.value;
     const quality = qualitySelect.value;
     const is_full_download = (activeMode === 'full-video' || activeMode === 'full-audio');
@@ -748,27 +896,16 @@ async function startProcessing() {
         }
     }
 
-    hasAutoDownloaded = false;
-    progressModal.classList.remove('hidden');
-    downloadResult.classList.add('hidden');
-    fallbackCloudDlBlock.classList.add('hidden');
-    if (audioPreviewBlock) audioPreviewBlock.classList.add('hidden');
-    if (audioPreviewElement) {
-        audioPreviewElement.pause();
-        audioPreviewElement.src = '';
-    }
+    const modeLabel = is_full_download
+        ? (audio_only ? 'Full Audio' : 'Full Video')
+        : (audio_only ? 'Trim Audio' : 'Trim Video');
+    const rangeLabel = is_full_download ? 'Full' : `${start_time} ➜ ${end_time}`;
+    const displayTitle = (videoTitle && videoTitle.textContent && videoTitle.textContent !== 'Video Title')
+        ? videoTitle.textContent.trim()
+        : url;
 
-    statusIcon.className = "fa-solid fa-gear fa-spin";
-    statusTitle.textContent = is_full_download 
-        ? (audio_only ? "Downloading Full Audio..." : "Downloading Full Video...") 
-        : (audio_only ? "Trimming Audio Segment..." : "Trimming Video Segment...");
-    progressBarFill.style.width = "10%";
-    progressPct.textContent = "10%";
-    progressMessage.textContent = "Connecting to processing engine...";
-    etaTimeText.textContent = "~6s remaining";
-
-    // Setup direct cloud fallback links
-    
+    // Immediately show non-blocking feedback so user can paste the next video right away
+    showToast(`Queued ${modeLabel} — you can paste another video now!`, 'info');
 
     try {
         const response = await fetch(getApiUrl('/api/trim'), {
@@ -794,8 +931,27 @@ async function startProcessing() {
         const data = await response.json();
         activeTaskId = data.task_id;
 
-        if (pollTimer) clearInterval(pollTimer);
-        pollTimer = setInterval(pollTaskStatus, 1000);
+        activeJobs.set(data.task_id, {
+            taskId: data.task_id,
+            title: displayTitle,
+            modeLabel,
+            format,
+            rangeLabel,
+            progress: 10,
+            eta_seconds: 10,
+            message: 'Processing in background — will auto-download when ready...',
+            status: 'processing',
+            filename: null,
+            downloadUrl: null,
+            sizeMb: null,
+            autoDownloaded: false
+        });
+
+        renderQueue();
+        ensureQueuePoller();
+        if (downloadQueueSection) {
+            downloadQueueSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
 
     } catch (err) {
         // Try auto-resync in case backend URL was just updated or localhost is available
@@ -814,15 +970,16 @@ async function startProcessing() {
             const rawRes = await fetch('https://raw.githubusercontent.com/kalavalajohnlinnu-ui/youtube/main/backend.json?_t=' + Date.now(), { cache: 'no-store' });
             if (rawRes.ok) {
                 const rawCfg = await rawRes.json();
-                if (rawCfg && rawCfg.url && rawCfg.url !== API_BASE_URL) {
+                if (rawCfg && rawCfg.url && rawCfg.url !== API_BASE_URL && !rawCfg.url.includes('//api.trycloudflare.com')) {
                     API_BASE_URL = rawCfg.url;
                     localStorage.setItem('cliptube_backend_url', rawCfg.url);
-                    // Immediate retry with fresh URL
                     return startProcessing();
                 }
             }
         } catch (_) {}
 
+        progressModal.classList.remove('hidden');
+        downloadResult.classList.add('hidden');
         activateConnectionAlert(err.message || 'Server connection failed', start_time, end_time);
     }
 }
